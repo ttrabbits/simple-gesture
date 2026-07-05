@@ -34,6 +34,8 @@ Load `.output/chrome-mv3-dev` in Chrome during development and
   and context-menu suppression.
 - `entrypoints/background.ts`: privileged browser actions requested by the
   content script.
+- `entrypoints/options/`: React-based gesture settings page.
+- `lib/`: settings, action, and message contracts shared across entrypoints.
 - `wxt.config.ts`: extension metadata and manifest configuration.
 - `package.json`: scripts and dependencies.
 
@@ -43,6 +45,7 @@ Do not edit generated files under `.output/` or `.wxt/`.
 
 - Keep the extension compatible with Manifest V3.
 - Use TypeScript and preserve strict type checking.
+- Use React for extension pages and plain CSS for styling.
 - Use WXT's `browser` API rather than calling `chrome` directly.
 - Keep DOM and pointer-event handling in the content script.
 - Keep privileged tab and browser operations in the background service worker.

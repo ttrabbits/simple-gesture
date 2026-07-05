@@ -1,0 +1,14 @@
+export interface CloseCurrentTabMessage {
+  type: "close-current-tab";
+}
+
+export function isCloseCurrentTabMessage(
+  message: unknown
+): message is CloseCurrentTabMessage {
+  return (
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
+    message.type === "close-current-tab"
+  );
+}

@@ -1,8 +1,15 @@
+import type { ActionId } from "../lib/actions";
+import {
+  gestureKey,
+  loadSettings,
+  parseSettings,
+  SETTINGS_STORAGE_KEY,
+  type Direction,
+  type GestureSettings
+} from "../lib/settings";
+
 const MIN_DIRECTION_DISTANCE = 24;
 const MAX_DIRECTIONS = 3;
-const MATCHED_GESTURES = new Set(["DR"]);
-
-type Direction = "U" | "D" | "L" | "R";
 
 interface Point {
   x: number;
@@ -13,7 +20,8 @@ export default defineContentScript({
   matches: ["<all_urls>"],
   runAt: "document_start",
 
-  main() {
+  async main() {
+    let settings = await loadSettings();
     let isRightDragging = false;
     let hasDragged = false;
     let suppressContextMenu = false;
@@ -22,6 +30,32 @@ export default defineContentScript({
     let points: Point[] = [];
     let canvas: HTMLCanvasElement | null = null;
     let context: CanvasRenderingContext2D | null = null;
+
+    function executeAction(action: ActionId) {
+      switch (action) {
+        case "back":
+          window.history.back();
+          break;
+        case "forward":
+          window.history.forward();
+          break;
+        case "reload":
+          window.location.reload();
+          break;
+        case "scrollToTop":
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          break;
+        case "scrollToBottom":
+          window.scrollTo({
+            top: document.scrollingElement?.scrollHeight ?? 0,
+            behavior: "smooth"
+          });
+          break;
+        case "closeCurrentTab":
+          void browser.runtime.sendMessage({ type: "close-current-tab" });
+          break;
+      }
+    }
 
     function createCanvas() {
       if (canvas) {
@@ -72,11 +106,11 @@ export default defineContentScript({
       for (const point of remainingPoints) {
         context.lineTo(point.x, point.y);
       }
-      context.lineWidth = 4;
+      context.lineWidth = settings.trail.width;
       context.lineCap = "round";
       context.lineJoin = "round";
-      context.strokeStyle = "#e53935";
-      context.shadowColor = "rgba(229, 57, 53, 0.35)";
+      context.strokeStyle = settings.trail.color;
+      context.shadowColor = `${settings.trail.color}59`;
       context.shadowBlur = 4;
       context.stroke();
     }
@@ -185,15 +219,16 @@ export default defineContentScript({
           return;
         }
 
-        const gesture = directions.join("");
-        const shouldExecute = hasDragged && MATCHED_GESTURES.has(gesture);
+        const mapping = hasDragged
+          ? settings.mappings.find(
+              (candidate) =>
+                gestureKey(candidate.directions) === gestureKey(directions)
+            )
+          : undefined;
         resetGesture();
 
-        if (shouldExecute) {
-          void browser.runtime.sendMessage({
-            type: "mouse-gesture",
-            gesture
-          });
+        if (mapping) {
+          executeAction(mapping.action);
         }
       },
       true
@@ -220,5 +255,11 @@ export default defineContentScript({
       resetGesture();
     });
     window.addEventListener("resize", resizeCanvas);
+
+    browser.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === "sync" && SETTINGS_STORAGE_KEY in changes) {
+        settings = parseSettings(changes[SETTINGS_STORAGE_KEY]?.newValue);
+      }
+    });
   }
 });
