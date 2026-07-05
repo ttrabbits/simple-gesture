@@ -1,5 +1,10 @@
 import type { ActionId } from "../lib/actions";
 import {
+  isDoubleRightClick,
+  type Point,
+  type RightClick
+} from "../lib/gesture-input";
+import {
   gestureKey,
   loadSettings,
   parseSettings,
@@ -10,47 +15,11 @@ import {
 const MIN_DIRECTION_DISTANCE = 24;
 const MAX_DIRECTIONS = 3;
 
-interface Point {
-  x: number;
-  y: number;
-}
-
-function executeAction(action: ActionId) {
-  switch (action) {
-    case "back":
-      window.history.back();
-      break;
-    case "forward":
-      window.history.forward();
-      break;
-    case "reload":
-      window.location.reload();
-      break;
-    case "scrollToTop":
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      break;
-    case "scrollToBottom":
-      window.scrollTo({
-        top: document.scrollingElement?.scrollHeight ?? 0,
-        behavior: "smooth"
-      });
-      break;
-    case "closeCurrentTab":
-      void browser.runtime.sendMessage({ type: "close-current-tab" });
-      break;
-    case "restoreLastClosedTab":
-      void browser.runtime.sendMessage({
-        type: "restore-last-closed-tab"
-      });
-      break;
-  }
-}
-
 export default defineContentScript({
   matches: ["<all_urls>"],
   runAt: "document_start",
 
-  async main() {
+  async main(ctx) {
     let settings = await loadSettings();
     let isRightDragging = false;
     let hasDragged = false;
@@ -60,6 +29,49 @@ export default defineContentScript({
     let points: Point[] = [];
     let canvas: HTMLCanvasElement | null = null;
     let context: CanvasRenderingContext2D | null = null;
+    let lastPlainRightClick: RightClick | null = null;
+    let allowContextMenu = false;
+
+    function sendMessage(message: object) {
+      if (!ctx.isValid) {
+        return;
+      }
+
+      void browser.runtime.sendMessage(message).catch((error: unknown) => {
+        if (ctx.isValid) {
+          console.error("SimpleGesture failed to execute an action.", error);
+        }
+      });
+    }
+
+    function executeAction(action: ActionId) {
+      switch (action) {
+        case "back":
+          window.history.back();
+          break;
+        case "forward":
+          window.history.forward();
+          break;
+        case "reload":
+          window.location.reload();
+          break;
+        case "scrollToTop":
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          break;
+        case "scrollToBottom":
+          window.scrollTo({
+            top: document.scrollingElement?.scrollHeight ?? 0,
+            behavior: "smooth"
+          });
+          break;
+        case "closeCurrentTab":
+          sendMessage({ type: "close-current-tab" });
+          break;
+        case "restoreLastClosedTab":
+          sendMessage({ type: "restore-last-closed-tab" });
+          break;
+      }
+    }
 
     function createCanvas() {
       if (canvas) {
@@ -165,7 +177,8 @@ export default defineContentScript({
       removeCanvas();
     }
 
-    document.addEventListener(
+    ctx.addEventListener(
+      document,
       "mousedown",
       (event) => {
         if (event.button !== 2) {
@@ -177,13 +190,18 @@ export default defineContentScript({
         suppressContextMenu = false;
         directions = [];
         const startPoint = { x: event.clientX, y: event.clientY };
+        allowContextMenu = isDoubleRightClick(
+          lastPlainRightClick,
+          startPoint
+        );
         points = [startPoint];
         lastDirectionPoint = startPoint;
       },
-      true
+      { capture: true }
     );
 
-    document.addEventListener(
+    ctx.addEventListener(
+      document,
       "mousemove",
       (event) => {
         if (!isRightDragging || (event.buttons & 2) === 0) {
@@ -213,34 +231,50 @@ export default defineContentScript({
           event.preventDefault();
         }
       },
-      true
+      { capture: true }
     );
 
-    document.addEventListener(
+    ctx.addEventListener(
+      document,
       "mouseup",
       (event) => {
         if (event.button !== 2 || !isRightDragging) {
           return;
         }
 
-        const mapping = hasDragged
+        const wasDragged = hasDragged;
+        const endPoint = { x: event.clientX, y: event.clientY };
+        const mapping = wasDragged
           ? settings.mappings.find(
               (candidate) =>
                 gestureKey(candidate.directions) === gestureKey(directions)
             )
           : undefined;
+
+        lastPlainRightClick = wasDragged
+          ? null
+          : {
+              point: endPoint,
+              timestamp: Date.now()
+            };
         resetGesture();
 
         if (mapping) {
           executeAction(mapping.action);
         }
       },
-      true
+      { capture: true }
     );
 
-    document.addEventListener(
+    ctx.addEventListener(
+      document,
       "contextmenu",
       (event) => {
+        if (allowContextMenu && !hasDragged) {
+          allowContextMenu = false;
+          return;
+        }
+
         // macOS版Chromeでは、右ボタンを押した直後（ドラッグ判定前）に
         // contextmenu が発火することがあるため、右ボタン押下中も抑止する。
         if (!isRightDragging && !suppressContextMenu) {
@@ -251,19 +285,27 @@ export default defineContentScript({
         event.stopImmediatePropagation();
         suppressContextMenu = false;
       },
-      true
+      { capture: true }
     );
 
-    window.addEventListener("blur", () => {
+    ctx.addEventListener(window, "blur", () => {
       suppressContextMenu = false;
       resetGesture();
     });
-    window.addEventListener("resize", resizeCanvas);
+    ctx.addEventListener(window, "resize", resizeCanvas);
 
-    browser.storage.onChanged.addListener((changes, areaName) => {
+    const handleStorageChange: Parameters<
+      typeof browser.storage.onChanged.addListener
+    >[0] = (changes, areaName) => {
       if (areaName === "sync" && SETTINGS_STORAGE_KEY in changes) {
         settings = parseSettings(changes[SETTINGS_STORAGE_KEY]?.newValue);
       }
+    };
+
+    browser.storage.onChanged.addListener(handleStorageChange);
+    ctx.onInvalidated(() => {
+      browser.storage.onChanged.removeListener(handleStorageChange);
+      resetGesture();
     });
   }
 });

@@ -7,6 +7,9 @@ Hold the right mouse button, draw a gesture, and release the button to run an
 action. The default gesture is `↓→`, which closes the current tab. A trail is
 shown while drawing, and the context menu is suppressed.
 
+On platforms where Chrome opens the context menu on mouse-down, use a double
+right-click to open the native context menu.
+
 ## Features
 
 - Configure gestures with up to three directions
