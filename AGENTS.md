@@ -1,0 +1,69 @@
+# AGENTS.md
+
+## Project overview
+
+SimpleGesture is a Manifest V3 browser extension built with WXT and TypeScript.
+It recognizes mouse gestures drawn while holding the right mouse button and
+executes the action assigned to the gesture.
+
+The currently supported gesture is:
+
+- `DR` (`↓→`): close the current tab
+
+## Development commands
+
+Use pnpm for dependency management and scripts.
+
+```sh
+pnpm install
+pnpm dev
+pnpm compile
+pnpm build
+```
+
+- `pnpm dev`: start the WXT development server.
+- `pnpm compile`: run TypeScript type checking.
+- `pnpm build`: create a production Chrome MV3 build.
+
+Load `.output/chrome-mv3-dev` in Chrome during development and
+`.output/chrome-mv3` for production builds.
+
+## Project structure
+
+- `entrypoints/content.ts`: mouse input, gesture recognition, trail rendering,
+  and context-menu suppression.
+- `entrypoints/background.ts`: privileged browser actions requested by the
+  content script.
+- `wxt.config.ts`: extension metadata and manifest configuration.
+- `package.json`: scripts and dependencies.
+
+Do not edit generated files under `.output/` or `.wxt/`.
+
+## Implementation guidelines
+
+- Keep the extension compatible with Manifest V3.
+- Use TypeScript and preserve strict type checking.
+- Use WXT's `browser` API rather than calling `chrome` directly.
+- Keep DOM and pointer-event handling in the content script.
+- Keep privileged tab and browser operations in the background service worker.
+- Treat messages from content scripts as untrusted input and validate them.
+- Keep gesture recognition independent from action execution so both can be
+  tested and extended separately.
+- Gesture sequences must contain no more than three directions.
+- Preserve context-menu suppression for right-button gestures on macOS Chrome,
+  where `contextmenu` may fire immediately after `mousedown`.
+- Avoid adding permissions unless the implemented action requires them.
+
+## Verification
+
+Before handing off a change, run:
+
+```sh
+pnpm compile
+pnpm build
+git diff --check
+```
+
+For input-related changes, also test the unpacked extension manually on a
+regular HTTPS page. Chrome internal pages and the Chrome Web Store do not allow
+the content script to run.
