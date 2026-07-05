@@ -1,33 +1,51 @@
 # SimpleGesture
 
-Manifest V3 対応の Chrome 拡張です。右ボタンを押したまま `↓→` と動かして
-ボタンを離すと、現在のタブを閉じます。右ドラッグ中は赤い軌跡を表示し、
-ジェスチャ後のコンテキストメニューは抑止します。
+A simple, customizable mouse gesture extension for Chrome. It is built with
+Manifest V3, WXT, React, and TypeScript.
 
-拡張機能の詳細画面にある「拡張機能のオプション」から、最大3方向の
-ジェスチャと対応するアクションを設定できます。戻る、進む、再読み込み、
-ページの最上部・最下部への移動、現在のタブを閉じる操作に対応しています。
-直前に閉じたタブの復元も可能です。軌跡の色と太さも変更できます。
+Hold the right mouse button, draw a gesture, and release the button to run an
+action. The default gesture is `↓→`, which closes the current tab. A trail is
+shown while drawing, and the context menu is suppressed.
 
-## 開発
+## Features
 
-Node.js と pnpm が必要です。
+- Configure gestures with up to three directions
+- Go back or forward
+- Reload the current page
+- Scroll to the top or bottom of the page
+- Close the current tab
+- Restore the last closed tab
+- Customize the trail color and width
+- Sync settings with `browser.storage.sync`
+
+Open the extension details in Chrome and select **Extension options** to edit
+the gesture settings.
+
+## Development
+
+Node.js and pnpm are required.
 
 ```sh
 pnpm install
 pnpm dev
 ```
 
-本番ビルドは `pnpm build`、型チェックは `pnpm compile` で実行します。
-Lintは`pnpm lint`、テストは`pnpm test`で実行します。
+Useful commands:
 
-## Chrome への読み込み
+```sh
+pnpm lint
+pnpm compile
+pnpm test
+pnpm build
+```
 
-1. Chrome で `chrome://extensions` を開く
-2. 「デベロッパー モード」を有効にする
-3. 「パッケージ化されていない拡張機能を読み込む」を選ぶ
-4. 開発時は `.output/chrome-mv3-dev`、本番ビルド時は
-   `.output/chrome-mv3` ディレクトリを指定する
+## Load in Chrome
 
-Chrome 内部ページ、Chrome ウェブストアなど、コンテンツスクリプトの実行が
-禁止されているページでは動作しません。
+1. Open `chrome://extensions`.
+2. Enable **Developer mode**.
+3. Select **Load unpacked**.
+4. Select `.output/chrome-mv3-dev` for development or
+   `.output/chrome-mv3` for a production build.
+
+The extension cannot run on restricted pages such as Chrome internal pages or
+the Chrome Web Store.

@@ -2,13 +2,12 @@
 
 ## Project overview
 
-SimpleGesture is a Manifest V3 browser extension built with WXT and TypeScript.
-It recognizes mouse gestures drawn while holding the right mouse button and
-executes the action assigned to the gesture.
+SimpleGesture is a Manifest V3 Chrome extension built with WXT, React, and
+TypeScript. Users draw gestures while holding the right mouse button and assign
+an action to each gesture. A gesture can contain up to three directions.
 
-The currently supported gesture is:
-
-- `DR` (`↓→`): close the current tab
+The default gesture is `DR` (`↓→`), which closes the current tab. Settings are
+stored in `browser.storage.sync`.
 
 ## Development commands
 
@@ -27,6 +26,7 @@ pnpm build
 - `pnpm compile`: run TypeScript type checking.
 - `pnpm lint`: run Oxlint with warnings treated as errors.
 - `pnpm test`: run the Vitest suite once.
+- `pnpm test:watch`: run Vitest in watch mode.
 - `pnpm build`: create a production Chrome MV3 build.
 
 Load `.output/chrome-mv3-dev` in Chrome during development and
@@ -59,9 +59,13 @@ Do not edit generated files under `.output/` or `.wxt/`.
 - Keep gesture recognition independent from action execution so both can be
   tested and extended separately.
 - Gesture sequences must contain no more than three directions.
+- Keep saved settings backward compatible and validate stored values before
+  using them.
 - Preserve context-menu suppression for right-button gestures on macOS Chrome,
   where `contextmenu` may fire immediately after `mousedown`.
 - Avoid adding permissions unless the implemented action requires them.
+- Add or update Vitest coverage when changing settings, actions, or React UI
+  behavior.
 
 ## Verification
 
