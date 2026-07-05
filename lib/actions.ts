@@ -4,7 +4,8 @@ export const ACTIONS = {
   reload: "再読み込み",
   scrollToTop: "ページの最上部に移動",
   scrollToBottom: "ページの最下部に移動",
-  closeCurrentTab: "現在のタブを閉じる"
+  closeCurrentTab: "現在のタブを閉じる",
+  restoreLastClosedTab: "直前に閉じたタブを復元"
 } as const;
 
 export type ActionId = keyof typeof ACTIONS;

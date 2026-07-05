@@ -5,6 +5,6 @@ export default defineConfig({
   manifest: {
     name: "SimpleGesture",
     description: "右ドラッグのマウスジェスチャでタブを操作します。",
-    permissions: ["storage", "tabs"]
+    permissions: ["sessions", "storage", "tabs"]
   }
 });

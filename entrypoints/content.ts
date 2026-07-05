@@ -54,6 +54,11 @@ export default defineContentScript({
         case "closeCurrentTab":
           void browser.runtime.sendMessage({ type: "close-current-tab" });
           break;
+        case "restoreLastClosedTab":
+          void browser.runtime.sendMessage({
+            type: "restore-last-closed-tab"
+          });
+          break;
       }
     }
 
