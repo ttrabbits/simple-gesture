@@ -4,8 +4,7 @@ import {
   loadSettings,
   parseSettings,
   SETTINGS_STORAGE_KEY,
-  type Direction,
-  type GestureSettings
+  type Direction
 } from "../lib/settings";
 
 const MIN_DIRECTION_DISTANCE = 24;
@@ -14,6 +13,37 @@ const MAX_DIRECTIONS = 3;
 interface Point {
   x: number;
   y: number;
+}
+
+function executeAction(action: ActionId) {
+  switch (action) {
+    case "back":
+      window.history.back();
+      break;
+    case "forward":
+      window.history.forward();
+      break;
+    case "reload":
+      window.location.reload();
+      break;
+    case "scrollToTop":
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      break;
+    case "scrollToBottom":
+      window.scrollTo({
+        top: document.scrollingElement?.scrollHeight ?? 0,
+        behavior: "smooth"
+      });
+      break;
+    case "closeCurrentTab":
+      void browser.runtime.sendMessage({ type: "close-current-tab" });
+      break;
+    case "restoreLastClosedTab":
+      void browser.runtime.sendMessage({
+        type: "restore-last-closed-tab"
+      });
+      break;
+  }
 }
 
 export default defineContentScript({
@@ -30,37 +60,6 @@ export default defineContentScript({
     let points: Point[] = [];
     let canvas: HTMLCanvasElement | null = null;
     let context: CanvasRenderingContext2D | null = null;
-
-    function executeAction(action: ActionId) {
-      switch (action) {
-        case "back":
-          window.history.back();
-          break;
-        case "forward":
-          window.history.forward();
-          break;
-        case "reload":
-          window.location.reload();
-          break;
-        case "scrollToTop":
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          break;
-        case "scrollToBottom":
-          window.scrollTo({
-            top: document.scrollingElement?.scrollHeight ?? 0,
-            behavior: "smooth"
-          });
-          break;
-        case "closeCurrentTab":
-          void browser.runtime.sendMessage({ type: "close-current-tab" });
-          break;
-        case "restoreLastClosedTab":
-          void browser.runtime.sendMessage({
-            type: "restore-last-closed-tab"
-          });
-          break;
-      }
-    }
 
     function createCanvas() {
       if (canvas) {

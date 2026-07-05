@@ -249,6 +249,7 @@ export function App() {
             <span>ラインの太さ</span>
             <div className="widthControl">
               <input
+                aria-label="ラインの太さ"
                 max="12"
                 min="1"
                 onChange={(event) =>

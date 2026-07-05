@@ -18,11 +18,15 @@ Use pnpm for dependency management and scripts.
 pnpm install
 pnpm dev
 pnpm compile
+pnpm lint
+pnpm test
 pnpm build
 ```
 
 - `pnpm dev`: start the WXT development server.
 - `pnpm compile`: run TypeScript type checking.
+- `pnpm lint`: run Oxlint with warnings treated as errors.
+- `pnpm test`: run the Vitest suite once.
 - `pnpm build`: create a production Chrome MV3 build.
 
 Load `.output/chrome-mv3-dev` in Chrome during development and
@@ -63,6 +67,8 @@ Before handing off a change, run:
 
 ```sh
 pnpm compile
+pnpm lint
+pnpm test
 pnpm build
 git diff --check
 ```

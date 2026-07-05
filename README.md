@@ -19,6 +19,7 @@ pnpm dev
 ```
 
 本番ビルドは `pnpm build`、型チェックは `pnpm compile` で実行します。
+Lintは`pnpm lint`、テストは`pnpm test`で実行します。
 
 ## Chrome への読み込み
 
