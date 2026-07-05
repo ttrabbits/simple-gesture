@@ -41,6 +41,8 @@ Load `.output/chrome-mv3-dev` in Chrome during development and
 - `entrypoints/options/`: React-based gesture settings page.
 - `lib/`: settings, action, and message contracts shared across entrypoints.
 - `wxt.config.ts`: extension metadata and manifest configuration.
+- `assets/icon.png`: original high-resolution extension icon.
+- `public/icons/`: generated icon sizes copied into extension builds.
 - `package.json`: scripts and dependencies.
 
 Do not edit generated files under `.output/` or `.wxt/`.
