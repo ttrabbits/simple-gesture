@@ -24,6 +24,18 @@ right-click to open the native context menu.
 Open the extension details in Chrome and select **Extension options** to edit
 the gesture settings.
 
+## Install from GitHub Releases
+
+1. Download `simplegesture-<version>-chrome.zip` from the latest GitHub
+   Release.
+2. Extract the ZIP file to a permanent directory.
+3. Open `chrome://extensions` in Chrome.
+4. Enable **Developer mode**.
+5. Select **Load unpacked**, then choose the extracted directory.
+
+To update the extension, download and extract the new release into the same
+directory, then select **Reload** for SimpleGesture on `chrome://extensions`.
+
 ## Development
 
 Node.js and pnpm are required.
@@ -52,3 +64,17 @@ pnpm build
 
 The extension cannot run on restricted pages such as Chrome internal pages or
 the Chrome Web Store.
+
+## Create a release
+
+Update the version in `package.json`, commit the change, then create and push a
+matching tag:
+
+```sh
+git tag v0.4.0
+git push origin v0.4.0
+```
+
+The release workflow checks that the tag matches the package version, runs the
+lint, type-check, and test commands, builds the production extension, and
+publishes the ZIP file to GitHub Releases.

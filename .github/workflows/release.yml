@@ -1,0 +1,67 @@
+name: Release Chrome extension
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify release version
+        shell: bash
+        run: |
+          package_version="$(node --print "require('./package.json').version")"
+          tag_version="${GITHUB_REF_NAME#v}"
+
+          if [[ "$tag_version" != "$package_version" ]]; then
+            echo "::error::Tag version ${tag_version} does not match package version ${package_version}."
+            exit 1
+          fi
+
+      - name: Verify extension
+        run: |
+          pnpm lint
+          pnpm compile
+          pnpm test
+
+      - name: Build extension
+        run: pnpm build
+
+      - name: Package extension
+        shell: bash
+        run: |
+          archive="simplegesture-${GITHUB_REF_NAME}-chrome.zip"
+          cd .output/chrome-mv3
+          zip -r "../../${archive}" .
+          echo "RELEASE_ARCHIVE=${archive}" >> "$GITHUB_ENV"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME"
+          "$RELEASE_ARCHIVE"
+          --verify-tag
+          --generate-notes
+          --title "SimpleGesture $GITHUB_REF_NAME"
