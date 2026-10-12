@@ -62,6 +62,51 @@ export function parseSettings(value: unknown): GestureSettings {
   };
 }
 
+export function exportSettingsJson(settings: GestureSettings): string {
+  return `${JSON.stringify(settings, null, 2)}\n`;
+}
+
+export function importSettingsJson(text: string): GestureSettings {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw new Error("JSONファイルを読み取れません。形式を確認してください。");
+  }
+
+  // Also accept backups of the storage object itself.
+  if (isRecord(value) && SETTINGS_STORAGE_KEY in value) {
+    value = value[SETTINGS_STORAGE_KEY];
+  }
+  if (
+    !isRecord(value) ||
+    value.version !== 1 ||
+    !Array.isArray(value.mappings) ||
+    !value.mappings.every(isGestureMapping) ||
+    (value.trail !== undefined && !isTrailSettings(value.trail))
+  ) {
+    throw new Error("対応する設定JSONではありません。バージョン・ジェスチャ・軌跡の設定を確認してください。");
+  }
+
+  const mappings = value.mappings as GestureMapping[];
+  if (
+    new Set(mappings.map((mapping) => mapping.id)).size !== mappings.length ||
+    new Set(mappings.map((mapping) => gestureKey(mapping.directions))).size !== mappings.length
+  ) {
+    throw new Error("ジェスチャまたはIDが重複しています。");
+  }
+  const parsed = parseSettings(value);
+  return {
+    version: 1,
+    mappings: parsed.mappings.map(({ id, directions, action }) => ({
+      id,
+      directions: [...directions],
+      action
+    })),
+    trail: { color: parsed.trail.color, width: parsed.trail.width }
+  };
+}
+
 export function directionLabel(direction: Direction): string {
   return {
     U: "↑",

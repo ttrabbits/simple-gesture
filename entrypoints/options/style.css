@@ -310,3 +310,25 @@ select:focus-visible {
   outline: 3px solid rgb(66 99 235 / 25%);
   outline-offset: 2px;
 }
+
+.transferCard {
+  margin-top: 24px;
+}
+
+.transferControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 24px;
+}
+
+.transferControls p,
+.transferControls output {
+  width: 100%;
+  margin: 0;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

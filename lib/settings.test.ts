@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import {
   DEFAULT_SETTINGS,
+  exportSettingsJson,
+  importSettingsJson,
   loadSettings,
   parseSettings,
   saveSettings
@@ -70,5 +72,43 @@ describe("gesture settings", () => {
     });
 
     expect(settings.trail).toEqual(DEFAULT_SETTINGS.trail);
+  });
+});
+
+
+describe("settings JSON transfer", () => {
+  const settings = {
+    version: 1 as const,
+    mappings: [
+      { id: "back", directions: ["L" as const], action: "back" as const },
+      { id: "restore", directions: ["R" as const, "L" as const], action: "restoreLastClosedTab" as const }
+    ],
+    trail: { color: "#3366ff", width: 7 }
+  };
+
+  it("round-trips all mappings and trail settings", () => {
+    expect(importSettingsJson(exportSettingsJson(settings))).toEqual(settings);
+  });
+
+  it("accepts a storage backup and an older backup without trail settings", () => {
+    expect(importSettingsJson(JSON.stringify({ gestureSettings: settings }))).toEqual(settings);
+    expect(importSettingsJson(JSON.stringify({ version: 1, mappings: settings.mappings }))).toEqual({
+      ...settings,
+      trail: DEFAULT_SETTINGS.trail
+    });
+  });
+
+  it.each([
+    "not JSON",
+    "null",
+    JSON.stringify({ ...settings, version: 2 }),
+    JSON.stringify({ ...settings, mappings: [{ ...settings.mappings[0], action: "unknown" }] }),
+    JSON.stringify({ ...settings, mappings: [{ ...settings.mappings[0], directions: [] }] }),
+    JSON.stringify({ ...settings, trail: { color: "red", width: 7 } }),
+    JSON.stringify({ ...settings, trail: { color: "#3366ff", width: 20 } }),
+    JSON.stringify({ ...settings, mappings: [settings.mappings[0], { ...settings.mappings[0], id: "different" }] }),
+    JSON.stringify({ ...settings, mappings: [settings.mappings[0], { ...settings.mappings[0], directions: ["U"] }] })
+  ])("rejects invalid or duplicate settings instead of silently resetting them: %s", (json) => {
+    expect(() => importSettingsJson(json)).toThrow(/JSON|重複/);
   });
 });

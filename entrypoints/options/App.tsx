@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ACTIONS, type ActionId } from "../../lib/actions";
 import {
   DIRECTIONS,
   directionLabel,
+  exportSettingsJson,
   gestureKey,
+  importSettingsJson,
   loadSettings,
   saveSettings,
   type Direction,
@@ -21,6 +23,12 @@ export function App() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const importInput = useRef<HTMLInputElement>(null);
+  const [isImporting, setIsImporting] = useState(false);
+  const [transferStatus, setTransferStatus] = useState<{
+    kind: "saved" | "error";
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     void loadSettings()
@@ -94,6 +102,47 @@ export function App() {
     }
   }
 
+  function handleExport() {
+    const text = exportSettingsJson({ version: 1, mappings, trail });
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "simple-gesture-settings.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setTransferStatus({ kind: "saved", message: "設定JSONをエクスポートしました。" });
+  }
+
+  async function handleImport(file: File) {
+    setIsImporting(true);
+    setTransferStatus(null);
+    try {
+      const text = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.addEventListener("load", () => resolve(String(reader.result)), { once: true });
+        reader.addEventListener("error", () => reject(new Error("ファイルを読み取れませんでした。")), { once: true });
+        reader.readAsText(file);
+      });
+      const settings = importSettingsJson(text);
+      setMappings(settings.mappings);
+      setTrail(settings.trail);
+      setSaveState("idle");
+      setTransferStatus({
+        kind: "saved",
+        message: "設定JSONを読み込みました。内容を確認して「設定を保存」を押してください。"
+      });
+    } catch (error) {
+      setTransferStatus({
+        kind: "error",
+        message: error instanceof Error ? error.message : "設定JSONを読み込めませんでした。"
+      });
+    } finally {
+      setIsImporting(false);
+    }
+  }
+
   if (isLoading) {
     return <main className="page">設定を読み込んでいます…</main>;
   }
@@ -108,7 +157,12 @@ export function App() {
             右ボタンを押したまま動かす方向と、実行するアクションを設定します。
           </p>
         </div>
-        <button className="primaryButton" onClick={handleSave} type="button">
+        <button
+          className="primaryButton"
+          disabled={isImporting || saveState === "saving" || duplicateGestures.size > 0}
+          onClick={handleSave}
+          type="button"
+        >
           {saveState === "saving" ? "保存中…" : "設定を保存"}
         </button>
       </header>
@@ -269,6 +323,51 @@ export function App() {
               }}
             />
           </div>
+        </div>
+      </section>
+
+      <section className="card transferCard" aria-labelledby="transfer-title">
+        <div className="sectionHeader">
+          <div>
+            <h2 id="transfer-title">設定のエクスポート・インポート</h2>
+            <p>ジェスチャと軌跡の設定をJSONファイルで保存・復元します。</p>
+          </div>
+        </div>
+        <div className="transferControls">
+          <button
+            className="secondaryButton"
+            disabled={isImporting || duplicateGestures.size > 0}
+            onClick={handleExport}
+            type="button"
+          >
+            JSONをエクスポート
+          </button>
+          <button
+            className="secondaryButton"
+            disabled={isImporting || saveState === "saving"}
+            onClick={() => importInput.current?.click()}
+            type="button"
+          >
+            {isImporting ? "読み込み中…" : "JSONをインポート"}
+          </button>
+          <input
+            accept=".json,application/json"
+            aria-label="設定JSONファイル"
+            hidden
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void handleImport(file);
+            }}
+            ref={importInput}
+            type="file"
+          />
+          <p>エクスポートには画面上の未保存の変更も含まれます。インポート後は内容を確認して保存してください。</p>
+          {transferStatus && (
+            <output className={`status--${transferStatus.kind}`} aria-live="polite">
+              {transferStatus.message}
+            </output>
+          )}
         </div>
       </section>
 

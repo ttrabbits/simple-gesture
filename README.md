@@ -24,6 +24,22 @@ right-click to open the native context menu.
 Open the extension details in Chrome and select **Extension options** to edit
 the gesture settings.
 
+## Back up and restore settings
+
+Open **Extension options** and use **JSONをエクスポート** to download
+`simple-gesture-settings.json`. It includes all gesture mappings and the trail
+color and width, including any unsaved edits currently shown on the page.
+
+Use **JSONをインポート** to select the file. Review the imported settings, then
+click **設定を保存** to replace the stored settings. Invalid files and duplicate
+gestures are rejected without changing the current settings. Version 1 backups
+without trail settings use the default trail style. Both the exported settings
+object and a `{ "gestureSettings": ... }` storage backup are supported.
+
+When moving an unpacked extension to a different directory, Chrome may give it
+a different extension ID. Export before changing the installed path, then import
+in the new extension; `storage.sync` settings are scoped to the extension ID.
+
 ## Install from GitHub Releases
 
 1. Download `simplegesture-<version>-chrome.zip` from the latest GitHub
