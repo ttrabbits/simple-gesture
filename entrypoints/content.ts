@@ -1,5 +1,6 @@
 import type { ActionId } from "../lib/actions";
 import {
+  appendDirection,
   isDoubleRightClick,
   type Point,
   type RightClick
@@ -13,7 +14,7 @@ import {
 } from "../lib/settings";
 
 const MIN_DIRECTION_DISTANCE = 24;
-const MAX_DIRECTIONS = 3;
+
 
 export default defineContentScript({
   matches: ["<all_urls>"],
@@ -25,7 +26,7 @@ export default defineContentScript({
     let hasDragged = false;
     let suppressContextMenu = false;
     let lastDirectionPoint: Point | null = null;
-    let directions: Direction[] = [];
+    let directions: Direction[] | null = [];
     let points: Point[] = [];
     let canvas: HTMLCanvasElement | null = null;
     let context: CanvasRenderingContext2D | null = null;
@@ -152,7 +153,7 @@ export default defineContentScript({
     }
 
     function recordDirection(point: Point) {
-      if (!lastDirectionPoint || directions.length >= MAX_DIRECTIONS) {
+      if (!lastDirectionPoint || !directions) {
         return;
       }
 
@@ -161,10 +162,7 @@ export default defineContentScript({
         return;
       }
 
-      const previousDirection = directions.at(-1);
-      if (direction !== previousDirection) {
-        directions.push(direction);
-      }
+      directions = appendDirection(directions, direction, settings.mappings);
       lastDirectionPoint = point;
     }
 
@@ -244,10 +242,11 @@ export default defineContentScript({
 
         const wasDragged = hasDragged;
         const endPoint = { x: event.clientX, y: event.clientY };
-        const mapping = wasDragged
+        const key = wasDragged && directions ? gestureKey(directions) : null;
+        const mapping = key
           ? settings.mappings.find(
               (candidate) =>
-                gestureKey(candidate.directions) === gestureKey(directions)
+                gestureKey(candidate.directions) === key
             )
           : undefined;
 
